@@ -1,4 +1,7 @@
 <?php
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $dbHost = getenv('DB_HOST') ?: 'mysql';
@@ -7,7 +10,7 @@ $dbUser = getenv('DB_USER') ?: 'developer';
 $dbPass = getenv('DB_PASSWORD') ?: '';
 
 try {
-    $conexion = new mysqli($dbHost, $dbUser, $dbPass, $dbName);
+    @$conexion = new mysqli($dbHost, $dbUser, $dbPass, $dbName);
     $conexion->set_charset('utf8mb4');
 
     $resultado = $conexion->query(
@@ -29,9 +32,9 @@ try {
     }
 
 } catch (Throwable $e) {
+    error_log('[Logistica Integral Peru] Error al consultar envios: ' . $e->getMessage());
     http_response_code(500);
-    exit('Error de conexión o consulta a la base de datos: ' .
-         htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
+    exit('No fue posible cargar la información de envíos. Inténtelo nuevamente más tarde.');
 }
 
 function h($valor) {

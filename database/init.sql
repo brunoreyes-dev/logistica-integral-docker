@@ -1,4 +1,4 @@
-SET NAMES utf8mb4;
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE logistica_db;
 
 CREATE TABLE IF NOT EXISTS envios (
