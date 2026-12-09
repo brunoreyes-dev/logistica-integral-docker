@@ -363,14 +363,34 @@ Verificar que el Bind Mount `./www:/var/www/html` esté correctamente configurad
 - La aplicación no muestra públicamente detalles internos de errores de conexión o consulta.
 - Los errores de PHP se registran en el servidor.
 
-## 15. Repositorio
+## 15. Integración continua con GitHub Actions
+
+El repositorio incluye un workflow en `.github/workflows/docker-ci.yml` que automatiza una validación de integración continua.
+
+Se ejecuta cuando se realiza un `push` a `main` o se abre/actualiza un Pull Request dirigido a `main`.
+
+El workflow:
+1. Obtiene el código del repositorio.
+2. Crea un archivo local `.env` a partir de `.env.example` en el runner temporal.
+3. Valida la configuración con `docker compose config --quiet`.
+4. Construye la imagen web e inicia los servicios mediante `docker compose up -d --build`.
+5. Espera a que MySQL alcance el estado `healthy`.
+6. Comprueba HTTP 200 en la página principal y en `envios.php`.
+7. Verifica que la inicialización automática haya insertado diez registros.
+8. Detiene los servicios y elimina el volumen temporal del runner de CI.
+
+Para consultar el resultado, ingresar a la pestaña **Actions** del repositorio y abrir la ejecución denominada **Docker CI**. Una ejecución exitosa (verde) confirma que la construcción y las comprobaciones automatizadas finalizaron correctamente.
+
+El workflow utiliza únicamente valores de demostración de `.env.example`. No requiere publicar el archivo local `.env` ni configurar secretos personales.
+
+## 16. Repositorio
 
 **GitHub:**
 https://github.com/brunoreyes-dev/logistica-integral-docker
 
 El repositorio contiene los archivos de construcción, configuración, inicialización de base de datos y aplicación web necesarios para reproducir el entorno.
 
-## 16. Información académica
+## 17. Información académica
 
 - **Curso:** Herramientas de Desarrollo.
 - **Proyecto:** Implementación y automatización de ambientes de desarrollo mediante Docker.

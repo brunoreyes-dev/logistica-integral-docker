@@ -1,0 +1,77 @@
+name: Docker CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and validate Docker environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build and start services
+        run: docker compose up -d --build
+
+      - name: Wait for MySQL healthcheck
+        shell: bash
+        run: |
+          for attempt in {1..60}; do
+            health="$(docker inspect --format='{{.State.Health.Status}}' mysql-logistica 2>/dev/null || true)"
+            if [ "$health" = "healthy" ]; then
+              echo "MySQL is healthy."
+              exit 0
+            fi
+            echo "Waiting for MySQL healthcheck (attempt $attempt/60)..."
+            sleep 2
+          done
+
+          docker compose ps
+          docker compose logs mysql
+          echo "MySQL did not become healthy in time."
+          exit 1
+
+      - name: Verify web endpoints
+        shell: bash
+        run: |
+          for url in http://localhost:8090/ http://localhost:8090/envios.php; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url")"
+            echo "$url -> HTTP $status"
+            test "$status" = "200"
+          done
+
+      - name: Verify automatic database initialization
+        shell: bash
+        run: |
+          count="$(docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -Nse "SELECT COUNT(*) FROM envios"')"
+          echo "Initial shipment records: $count"
+          test "$count" = "10"
+
+      - name: Show service status
+        if: always()
+        run: docker compose ps
+
+      - name: Stop services and remove ephemeral CI volume
+        if: always()
+        run: docker compose down -v --remove-orphans
